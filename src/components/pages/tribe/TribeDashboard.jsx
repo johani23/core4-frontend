@@ -1,5 +1,6 @@
 // ============================================================================
 // 💚 Core4.AI – TribeDashboard FINAL FULL EDITION (2025)
+// Pilot + Governance Ready
 // ============================================================================
 
 import React from "react";
@@ -12,8 +13,10 @@ import { useTribeInfluence } from "@/context/TribeInfluenceContext";
 import { useTribeFunnel } from "@/context/TribeFunnelContext";
 import { useAttribution } from "@/context/AttributionContext";
 import { useTribeChallenges } from "@/context/TribeChallengeContext";
+import { useTribeRiskLevel } from "@/hooks/useTribeRiskLevel";
 
 import TribeFunnelHeatmap from "./TribeFunnelHeatmap";
+import GovernanceDecision from "@/components/tribe/GovernanceDecision";
 import { autoOptimizeCampaign } from "@/engines/CampaignAutoOptimizer";
 
 export default function TribeDashboard() {
@@ -27,12 +30,16 @@ export default function TribeDashboard() {
     coins,
     treasury,
     contribution,
+    isGovernor,
     upgrades,
     members,
     warPoints,
     eventProgress,
-    liveEvent
+    liveEvent,
   } = useTribe();
+
+  // 🔴 Risk awareness (Signal-Aware System Design)
+  const riskLevel = useTribeRiskLevel(selectedTribe?.id);
 
   const { challenges = [] } = useTribeChallenges();
   const { clusters = [] } = useAudience();
@@ -44,7 +51,9 @@ export default function TribeDashboard() {
   const completed = challenges.filter((c) => c.completed).length;
   const total = challenges.length;
 
-  const product = JSON.parse(localStorage.getItem("core4ai_new_product") || "null");
+  const product = JSON.parse(
+    localStorage.getItem("core4ai_new_product") || "null"
+  );
 
   const revenueRanking = product ? rankMembers(product) : [];
 
@@ -85,6 +94,27 @@ export default function TribeDashboard() {
         </div>
       </div>
 
+      {/* ⚠️ RISK + GOVERNANCE */}
+      {riskLevel !== "LOW" && (
+        <>
+          <div className="bg-red-500/10 border border-red-500/30 text-red-300 p-4 rounded-xl">
+            ⚠️ النظام رصد نمط نمو قد يؤدي إلى ندم أو تآكل ثقة لاحقًا.
+          </div>
+
+          {riskLevel === "HIGH" && isGovernor && (
+            <GovernanceDecision
+              tribeId={selectedTribe?.id || "UNKNOWN_TRIBE"}
+            />
+          )}
+
+          {riskLevel === "HIGH" && !isGovernor && (
+            <div className="bg-yellow-500/10 border border-yellow-500/30 text-yellow-300 p-4 rounded-xl">
+              ⚠️ تم رصد نمط خطير. القرار بيد حُرّاس القبيلة.
+            </div>
+          )}
+        </>
+      )}
+
       {/* LIFECYCLE */}
       <div className="bg-white/10 border border-white/20 rounded-2xl p-6">
         <h3 className="text-xl font-semibold text-green-300 mb-4">
@@ -95,7 +125,9 @@ export default function TribeDashboard() {
           المرحلة الحالية: {translateStage(lifecycleStage)}
         </div>
 
-        <p className="mt-1 text-gray-300">نسبة التقدم: {lifecycleProgress}%</p>
+        <p className="mt-1 text-gray-300">
+          نسبة التقدم: {lifecycleProgress}%
+        </p>
 
         <div className="text-purple-300 font-semibold text-lg mt-4">
           ⚡ مؤشر الموهبة: {talentScore}
@@ -122,7 +154,9 @@ export default function TribeDashboard() {
           </h3>
           <ul className="text-gray-300 text-sm space-y-1">
             <li>XP Boost All: {upgrades.xpBoostAll.level}</li>
-            <li>XP Boost Challenges: {upgrades.xpBoostChallenges.level}</li>
+            <li>
+              XP Boost Challenges: {upgrades.xpBoostChallenges.level}
+            </li>
             <li>Coin Boost: {upgrades.coinBoost.level}</li>
             <li>Tribe Level: {upgrades.tribeLevel.level}</li>
           </ul>
@@ -130,7 +164,9 @@ export default function TribeDashboard() {
 
         {/* LIVE EVENT */}
         <div className="bg-white/10 border border-white/20 rounded-2xl p-6 col-span-2">
-          <h3 className="text-lg font-semibold text-yellow-300">🔥 الحدث الحي</h3>
+          <h3 className="text-lg font-semibold text-yellow-300">
+            🔥 الحدث الحي
+          </h3>
 
           {liveEvent?.active ? (
             <>
@@ -138,10 +174,14 @@ export default function TribeDashboard() {
               <p className="mt-3 text-green-400">
                 XP المكتسب: {eventProgress?.xp}
               </p>
-              <p className="text-pink-300">WP المكتسب: {eventProgress?.wp}</p>
+              <p className="text-pink-300">
+                WP المكتسب: {eventProgress?.wp}
+              </p>
             </>
           ) : (
-            <p className="text-gray-400 mt-3">لا يوجد حدث نشط حالياً</p>
+            <p className="text-gray-400 mt-3">
+              لا يوجد حدث نشط حالياً
+            </p>
           )}
         </div>
       </div>

@@ -3,13 +3,26 @@
 // ----------------------------------------------------------------------------
 // Simple tribe feed with mock posts + add new post
 // Creates initial engagement inside the Tribe Layer
+// Pilot:
+// - Emits ACTIVITY signal on mount (Cancel SILENCE / confirm return)
 // ============================================================================
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useTribe } from "@/context/TribeContext";
+import { emitTribeSignal } from "@/utils/tribeSignals";
 
 export default function TribeFeed() {
   const { selectedTribe } = useTribe();
+
+  // 🔔 ACTIVITY SIGNAL (user is active / returned)
+  useEffect(() => {
+    emitTribeSignal({
+      tribeId: selectedTribe?.id || "UNKNOWN_TRIBE",
+      signalType: "ACTIVITY",
+      severity: 0,
+      source: "FEED",
+    });
+  }, [selectedTribe?.id]);
 
   // Mock feed
   const [posts, setPosts] = useState([

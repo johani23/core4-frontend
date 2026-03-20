@@ -7,7 +7,12 @@
 // - Recommended price adjustment
 // - Content strategy update
 // - ROI expectation
+//
+// Signal-Aware:
+// - Respects Governance decisions via BoundaryStore (Versioned Boundaries)
 // ============================================================================
+
+import { getActiveBoundary } from "@/engines/BoundaryStore";
 
 export function autoOptimizeCampaign({ 
   product, 
@@ -18,8 +23,30 @@ export function autoOptimizeCampaign({
 }) {
   if (!product || !clusters) return null;
 
-  const topCluster = clusters[0];
+  // 🧠 GOVERNANCE ENFORCEMENT (Versioned)
+  const activeBoundary = getActiveBoundary(
+    product?.tribeId || "UNKNOWN_TRIBE",
+    "OPTIMIZATION_PATH"
+  );
 
+  // If latest boundary forbids this path, stop optimization
+  if (
+    activeBoundary &&
+    activeBoundary.reason &&
+    activeBoundary.reason.toLowerCase().includes("regret")
+  ) {
+    console.warn(
+      "[AUTO OPTIMIZER] Optimization blocked by governance boundary:",
+      activeBoundary
+    );
+    return null;
+  }
+
+  // --------------------------------------------------------------------------
+  // NORMAL OPTIMIZATION LOGIC (unchanged)
+  // --------------------------------------------------------------------------
+
+  const topCluster = clusters[0];
   const bestAmbassador = ambassadors?.[0];
 
   const priceAdjustment =
@@ -33,12 +60,12 @@ export function autoOptimizeCampaign({
       : "Benefit-driven lifestyle content";
 
   const roiEstimate =
-    (topCluster.expectedRevenue || 0) +
-    (conversionEvents || 0) * (product.price || 100);
+    (topCluster?.expectedRevenue || 0) +
+    (conversionEvents || 0) * (product?.price || 100);
 
   return {
     nextAmbassador: bestAmbassador?.name,
-    targetCluster: topCluster.label,
+    targetCluster: topCluster?.label,
     priceAdjustment,
     nextContent,
     expectedROI: Math.round(roiEstimate),

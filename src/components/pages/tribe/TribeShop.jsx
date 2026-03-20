@@ -6,14 +6,24 @@
 // - XP boost → triggers full XP engine (Economy + WarPoints + Events)
 // - WP boost
 // - Contribution auto-increase
-// - No aesthetics, pure functional logic
+// - Emits Signal-Aware POST_PURCHASE event (Phase 1 only)
+// - No UI governance, no conditions, pure signal logging
 // ============================================================================
 
 import React from "react";
 import { useTribe } from "@/context/TribeContext";
+import { emitTribeSignal } from "@/utils/tribeSignals";
 
 export default function TribeShop() {
-  const { coins, setCoins, addXP, addWarPoints, contribution, setContribution } = useTribe();
+  const {
+    coins,
+    setCoins,
+    addXP,
+    addWarPoints,
+    contribution,
+    setContribution,
+    selectedTribe, // ✅ FIX
+  } = useTribe();
 
   // SHOP ITEMS (simple functional MVP)
   const items = [
@@ -52,33 +62,51 @@ export default function TribeShop() {
     // Increase contribution automatically
     setContribution(contribution + item.cost);
 
+    // 🔔 SIGNAL: real post-purchase event (Signal-Aware Design – Phase 1)
+    emitTribeSignal({
+      tribeId: selectedTribe?.id || "UNKNOWN_TRIBE",
+      signalType: "POST_PURCHASE",
+      severity: 1,
+      source: "SHOP",
+      contextId: item.id,
+      meta: {
+        itemName: item.name,
+        cost: item.cost,
+      },
+    });
+
     alert("✔ تمت عملية الشراء بنجاح");
   }
 
   return (
     <div className="text-white p-10 space-y-10" dir="rtl">
-
-      <h1 className="text-3xl mb-6 font-bold text-purple-300">🛒 متجر القبيلة</h1>
+      <h1 className="text-3xl mb-6 font-bold text-purple-300">
+        🛒 متجر القبيلة
+      </h1>
 
       <p className="text-gray-300 mb-4">
-        رصيدك الحالي: <span className="text-yellow-300">{coins}</span> Coin
+        رصيدك الحالي:{" "}
+        <span className="text-yellow-300">{coins}</span> Coin
       </p>
 
       <p className="text-gray-300 mb-10">
-        مساهمتك: <span className="text-blue-400">{contribution}</span>
+        مساهمتك:{" "}
+        <span className="text-blue-400">{contribution}</span>
       </p>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-
         {items.map((item) => (
           <div
             key={item.id}
             className="bg-white/10 p-6 rounded-2xl border border-white/20 shadow-xl"
           >
-            <h2 className="text-xl font-bold text-purple-200">{item.name}</h2>
+            <h2 className="text-xl font-bold text-purple-200">
+              {item.name}
+            </h2>
 
             <p className="text-gray-400 my-3">
-              التكلفة: <span className="text-yellow-400">{item.cost}</span> Coin
+              التكلفة:{" "}
+              <span className="text-yellow-400">{item.cost}</span> Coin
             </p>
 
             <button
@@ -89,7 +117,6 @@ export default function TribeShop() {
             </button>
           </div>
         ))}
-
       </div>
     </div>
   );

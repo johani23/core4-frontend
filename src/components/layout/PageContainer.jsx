@@ -1,10 +1,14 @@
-import BuyerLayout from "@/components/pages/buyer/BuyerLayout";
-import PageContainer from "@/components/layout/PageContainer";
+// ============================================================================
+// 💚 Core4.AI – PageContainer (Layout Wrapper)
+// Purpose: Safe layout wrapper (no logic, no side effects)
+// ============================================================================
 
-return (
-  <BuyerLayout title="الاقتراحات الذكية" subtitle="...">
-    <PageContainer>
-      {/* grid هنا */}
-    </PageContainer>
-  </BuyerLayout>
-);
+import React from "react";
+
+export default function PageContainer({ children }) {
+  return (
+    <div className="page-container">
+      {children}
+    </div>
+  );
+}

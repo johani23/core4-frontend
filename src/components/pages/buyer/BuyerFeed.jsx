@@ -18,6 +18,9 @@ import CorePanel from "@/components/ui/CorePanel";
 import FloatingCartButton from "@/components/cart/FloatingCartButton";
 import CartDrawer from "@/components/cart/CartDrawer";
 import QuickViewModal from "@/components/quickview/QuickViewModal";
+import FashionInterventionModal from "@/components/tribe/FashionInterventionModal.jsx";
+
+
 
 // Passive signal hook (no decisions)
 import { pushDemand } from "@/services/demand";
@@ -36,6 +39,9 @@ export default function BuyerFeed() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [visibleCount, setVisibleCount] = useState(6);
   const loaderRef = useRef(null);
+  // Intervention state (Fashion Tribe)
+  const [showIntervention, setShowIntervention] = useState(false);
+  const [pendingProduct, setPendingProduct] = useState(null);
 
   // Backend
   const API_BASE =
@@ -121,6 +127,17 @@ export default function BuyerFeed() {
   };
 
   // ---------------------------------------------------------------------------
+  // Anti-annoyance: allow intervention once per session
+  // ---------------------------------------------------------------------------
+   const canShowIntervention = () => {
+   return !sessionStorage.getItem("fashion_intervention_shown");
+   };
+
+const markInterventionShown = () => {
+  sessionStorage.setItem("fashion_intervention_shown", "true");
+};
+
+  // ---------------------------------------------------------------------------
   // UI
   // ---------------------------------------------------------------------------
   return (
@@ -128,17 +145,24 @@ export default function BuyerFeed() {
       title="الاقتراحات الذكية"
       subtitle="منتجات تناسب تفضيلاتك بدون ضغط أو تلاعب"
     >
-      <div className="flex justify-end mb-6">
-        <button
-          onClick={() => navigate("/buyer/rnd")}
-          className="px-6 py-3 rounded-xl bg-purple-700 hover:bg-purple-600 text-white font-bold"
-        >
-          مختبر نوايا السوق
-        </button>
-      </div>
+      <div className="flex justify-between mb-6">
 
+     <button
+       onClick={() => navigate("/markets")}
+       className="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold"
+     >
+       الأسواق النشطة
+     </button>
+
+  <button
+    onClick={() => navigate("/buyer/rnd")}
+    className="px-6 py-3 rounded-xl bg-purple-700 hover:bg-purple-600 text-white font-bold"
+  >
+    مختبر نوايا السوق
+  </button>
+
+</div>
       <div className="w-full max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-
         {visibleProducts.map((p) => (
           <motion.div
             key={p.id}
@@ -200,32 +224,39 @@ export default function BuyerFeed() {
                 </button>
 
                 {p.stock > 0 && (
-                  <button
-                    className="mt-2 w-full bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl py-2 text-sm font-semibold"
-                    onClick={() => {
-                      addToCart({
-                        product_id: p.id,
-                        name: p.name,
-                        price: p.price,
-                        image_url: p.img,
-                        quantity: 1,
-                      });
+  <button
+    className="mt-2 w-full bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl py-2 text-sm font-semibold"
+          onClick={() => {
+  if (canShowIntervention()) {
+    setPendingProduct(p);
+    setShowIntervention(true);
+    markInterventionShown(); // ✅ هنا بالضبط
+  } else {
+    // لا تدخل → شراء طبيعي
+    addToCart({
+      product_id: p.id,
+      name: p.name,
+      price: p.price,
+      image_url: p.img,
+      quantity: 1,
+    });
 
-                      // Passive signal
-                      pushDemand({
-                        event: "add_to_cart",
-                        product_id: p.id,
-                        buyer_cluster: persona?.cluster ?? "General",
-                        price_hint: p.price,
-                        context: { source: "buyer_feed" },
-                      });
+    pushDemand({
+      event: "add_to_cart",
+      product_id: p.id,
+      buyer_cluster: persona?.cluster ?? "General",
+      price_hint: p.price,
+      context: { source: "buyer_feed", no_intervention: true },
+    });
 
-                      setDrawerOpen(true);
-                    }}
-                  >
-                    أضف للسلة
-                  </button>
-                )}
+    setDrawerOpen(true);
+  }
+    }}
+  >
+    أضف للسلة
+  </button>
+)}
+
               </div>
             </CorePanel>
           </motion.div>
@@ -245,6 +276,39 @@ export default function BuyerFeed() {
       <CartDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
       <FloatingCartButton onClick={() => setDrawerOpen(true)} />
       <QuickViewModal />
+<FashionInterventionModal
+  open={showIntervention}
+  product={pendingProduct}
+  onProceed={() => {
+    if (!pendingProduct) return;
+
+    addToCart({
+      product_id: pendingProduct.id,
+      name: pendingProduct.name,
+      price: pendingProduct.price,
+      image_url: pendingProduct.img,
+      quantity: 1,
+    });
+
+    // Passive signal (confirmed add)
+    pushDemand({
+      event: "add_to_cart",
+      product_id: pendingProduct.id,
+      buyer_cluster: persona?.cluster ?? "General",
+      price_hint: pendingProduct.price,
+      context: { source: "buyer_feed", after_intervention: true },
+    });
+
+    setDrawerOpen(true);
+    setShowIntervention(false);
+    setPendingProduct(null);
+  }}
+  onPause={() => {
+    setShowIntervention(false);
+    setPendingProduct(null);
+  }}
+/>
+
     </BuyerLayout>
   );
 }

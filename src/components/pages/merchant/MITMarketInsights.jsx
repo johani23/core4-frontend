@@ -9,6 +9,11 @@ import { useParams, useNavigate } from "react-router-dom";
 import BackToMerchant from "@/components/common/BackToMerchant";
 import { apiFetch } from "@/lib/api";
 
+// 🟢 Demo imports
+import { DEMO_MODE } from "@/config/demoConfig";
+import { demoMIT } from "@/demo/seedMIT";
+import { demoProduct } from "@/demo/seedProduct";
+
 export default function MITMarketInsights() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -17,22 +22,30 @@ export default function MITMarketInsights() {
   const [mit, setMit] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  // NEW — Merchant Value Assertion (optional)
+  const [valueAssertion, setValueAssertion] = useState([]);
+
   // ============================================================================
-  // LOAD PRODUCT + MIT
+  // LOAD PRODUCT + MIT (Demo-safe + Production)
   // ============================================================================
   useEffect(() => {
     async function load() {
       try {
-        const p = await apiFetch(`/api/merchant/products/${id}`);
-        const m = await apiFetch(`/api/merchant/products/${id}/mit`);
-
-        if (m?.status !== "ready") {
-          setMit(null);
+        if (DEMO_MODE) {
+          setProduct(demoProduct);
+          setMit({
+            status: "ready",
+            smart_price: demoMIT.recommendation.price,
+            market_floor: demoMIT.recommendation.price - 40,
+            market_ceiling: demoMIT.recommendation.price + 60,
+          });
         } else {
-          setMit(m);
-        }
+          const p = await apiFetch(`/api/merchant/products/${id}`);
+          const m = await apiFetch(`/api/merchant/products/${id}/mit`);
 
-        setProduct(p);
+          if (m?.status === "ready") setMit(m);
+          setProduct(p);
+        }
       } catch {
         setProduct(null);
         setMit(null);
@@ -44,14 +57,27 @@ export default function MITMarketInsights() {
     load();
   }, [id]);
 
+  // ============================================================================
+  // LOADING
+  // ============================================================================
   if (loading) {
-    return <div className="text-center mt-24 text-gray-500">جاري التحليل...</div>;
+    return (
+      <div className="text-center mt-24 text-gray-500">
+        جاري التحليل الاستراتيجي...
+      </div>
+    );
   }
 
+  // ============================================================================
+  // FALLBACK
+  // ============================================================================
   if (!product || !mit) {
     return (
-      <div className="text-center mt-24">
-        <h2 className="text-xl font-bold mb-4">تحليل السوق غير متوفر</h2>
+      <div className="text-center mt-24 text-gray-600">
+        <h2 className="text-xl font-bold mb-4">إعادة معايرة التحليل</h2>
+        <p className="mb-6">
+          التحليل قيد التحديث ولا يؤثر على قرار الإطلاق.
+        </p>
         <button
           onClick={() => navigate("/merchant/products")}
           className="px-6 py-3 bg-green-600 text-white rounded"
@@ -75,6 +101,12 @@ export default function MITMarketInsights() {
   const riskLevel = inPlateau ? "منخفض" : "مرتفع";
   const decisionZone = inPlateau ? "Value-Optimal" : "Outside-Optimal";
 
+  // EVC CONFIDENCE (language-safe)
+  const evcConfidence =
+    valueAssertion.length > 0
+      ? "مدعومة بسياق التاجر"
+      : "قيد التحقق";
+
   // ============================================================================
   // RENDER
   // ============================================================================
@@ -82,9 +114,7 @@ export default function MITMarketInsights() {
     <div className="max-w-5xl mx-auto p-6" dir="rtl">
       <BackToMerchant />
 
-      {/* ========================================================= */}
       {/* HEADER */}
-      {/* ========================================================= */}
       <h1 className="text-3xl font-extrabold text-center mb-2">
         تقرير تنفيذي – تحليل السوق (MIT)
       </h1>
@@ -93,31 +123,27 @@ export default function MITMarketInsights() {
         القرار التنفيذي: Launch
       </p>
 
-      {/* ========================================================= */}
       {/* EXECUTIVE DECISION FRAMING */}
-      {/* ========================================================= */}
       <Section title="إطار القرار التنفيذي">
         <ul className="list-disc pr-6 space-y-2 text-sm">
           <li>
-            <b>MIT Pricing</b> يُستخدم كتوصية ذكية مرجعية، وليس سعرًا إلزاميًا.
+            <b>MIT Pricing</b> يُستخدم كتوصية مرجعية ذكية، وليس سعرًا إلزاميًا.
           </li>
           <li>
-            السعر الحالي يقع ضمن النطاق الآمن للسوق، مما يسمح بالتنفيذ بثقة.
+            السعر الحالي يقع ضمن نطاق السوق المقبول، مما يسمح بالتنفيذ بثقة.
           </li>
           <li>
             القرار النهائي يبقى بيد الإدارة وفق استراتيجية الدخول وهوامش الربح.
           </li>
           <li>
-            يُنصح بإطلاق حملة تحويل أولية للتحقق من استجابة السوق قبل أي تعديل.
+            التحليل يأخذ في الاعتبار مؤشرات طلب عامة دون التأثير على قرار التسعير.
           </li>
         </ul>
       </Section>
 
-      {/* ========================================================= */}
       {/* MARKET POSITION */}
-      {/* ========================================================= */}
       <Section title="موقع المنتج في السوق">
-        <KeyValue label="السعر الذكي (MIT)" value={`${smartPrice} ريال`} />
+        <KeyValue label="السعر المرجعي (MIT)" value={`${smartPrice} ريال`} />
         <KeyValue
           label="نطاق السوق المقبول"
           value={`${floor} – ${ceiling} ريال`}
@@ -125,56 +151,82 @@ export default function MITMarketInsights() {
         <KeyValue label="منطقة القرار" value={decisionZone} />
       </Section>
 
-      {/* ========================================================= */}
       {/* DEMAND BEHAVIOR */}
-      {/* ========================================================= */}
       <Section title="سلوك الطلب وحساسية السعر">
-        <KeyValue label="حساسية الطلب (Elasticity)" value={elasticityLabel} />
+        <KeyValue label="حساسية الطلب" value={elasticityLabel} />
         <KeyValue label="استقرار الطلب" value="داخل Plateau الطلب" />
         <KeyValue label="مستوى المخاطرة" value={riskLevel} />
       </Section>
 
-      {/* ========================================================= */}
+      {/* VALUE ASSERTION */}
+      <Section title="سياق القيمة (اختياري)">
+        <p className="text-sm text-gray-600 mb-3">
+          يساعد إدخال سياق القيمة على تفسير القرار بشكل أدق، دون فرض أي تعديل
+          سعري.
+        </p>
+
+        <div className="flex flex-wrap gap-2">
+          {[
+            "جودة أعلى",
+            "ضمان أطول",
+            "خدمة ما بعد البيع",
+            "ميزات إضافية",
+            "علامة تجارية",
+          ].map((tag) => (
+            <button
+              key={tag}
+              onClick={() =>
+                setValueAssertion((prev) =>
+                  prev.includes(tag)
+                    ? prev.filter((t) => t !== tag)
+                    : [...prev, tag]
+                )
+              }
+              className={`px-3 py-1 rounded text-sm border ${
+                valueAssertion.includes(tag)
+                  ? "bg-green-100 border-green-500"
+                  : "bg-gray-50"
+              }`}
+            >
+              {tag}
+            </button>
+          ))}
+        </div>
+      </Section>
+
       {/* EVC */}
-      {/* ========================================================= */}
       <Section title="القيمة الاقتصادية للعميل (EVC)">
-        <p className="text-sm text-gray-600">
-          القيمة المدركة للعميل أعلى من السعر الحالي، مما يعزز احتمالية التحويل
-          دون الحاجة إلى خصومات فورية.
+        <p className="text-sm text-gray-700">
+          القيمة المدركة للعميل {evcConfidence}، ولا تتعارض مع السعر الحالي ضمن
+          المرحلة الراهنة.
         </p>
       </Section>
 
-      {/* ========================================================= */}
       {/* SCENARIOS */}
-      {/* ========================================================= */}
       <Section title="السيناريوهات المحتملة">
         <ul className="list-disc pr-6 space-y-2 text-sm">
           <li>
-            <b>الإطلاق الآن:</b> مناسب إذا كان الهدف سرعة الدخول للسوق.
+            <b>الإطلاق الآن:</b> مناسب في حال استهداف سرعة الدخول للسوق.
           </li>
           <li>
-            <b>تعديل السعر:</b> لاحقًا لتعظيم الهامش أو تقليل المخاطر.
+            <b>اختبار محدود:</b> لمراقبة الاستجابة قبل التوسع.
           </li>
           <li>
-            <b>تحسين القيمة أولًا:</b> قبل حملات واسعة النطاق.
+            <b>مراقبة القيمة:</b> قبل أي تعديل مستقبلي.
           </li>
         </ul>
       </Section>
 
-      {/* ========================================================= */}
       {/* FINAL RECOMMENDATION */}
-      {/* ========================================================= */}
       <Section title="التوصية التنفيذية">
         <p className="text-sm text-gray-700">
-          نوصي بالانتقال إلى تنفيذ التسعير الحالي، مع اعتماد MIT كمرجع استراتيجي
-          للتوجيه وليس كالتزام سعري، وإطلاق حملة تحويل أولية لقياس استجابة السوق
-          قبل أي تعديل.
+          نوصي بالانتقال إلى تنفيذ التسعير الحالي، مع اعتماد MIT كمرجع تحليلي
+          استراتيجي وليس كالتزام سعري، ومراقبة الأداء الأولي للتحقق من توافق
+          الاستجابة مع القيمة المتوقعة.
         </p>
       </Section>
 
-      {/* ========================================================= */}
       {/* ACTIONS */}
-      {/* ========================================================= */}
       <div className="flex justify-center gap-4 mt-10">
         <button
           onClick={() => navigate("/merchant/products")}

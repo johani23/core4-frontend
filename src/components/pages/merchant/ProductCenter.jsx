@@ -1,3 +1,10 @@
+// ============================================================================
+// 💚 Core4.AI – ProductCenter
+// FINAL CLEAN VERSION
+// Follows original naming + export conventions
+// Adds Campaigns as 3rd action (Insight → Decision → Execution)
+// ============================================================================
+
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import BackToMerchant from "@/components/common/BackToMerchant";
@@ -20,7 +27,7 @@ export default function ProductCenter() {
 
         setProducts(normalized);
 
-        // Load MIT asynchronously
+        // Load MIT asynchronously (non-blocking)
         normalized.forEach(async (p) => {
           try {
             const mit = await getProductMIT(p.id);
@@ -32,7 +39,7 @@ export default function ProductCenter() {
               );
             }
           } catch {
-            // silent fail
+            // silent fail (demo-safe)
           }
         });
       } catch {
@@ -47,6 +54,7 @@ export default function ProductCenter() {
     <div className="max-w-6xl mx-auto" dir="rtl">
       <BackToMerchant />
 
+      {/* HEADER */}
       <div className="flex justify-between items-center mt-6 mb-10">
         <h1 className="text-3xl font-extrabold">مركز المنتجات</h1>
 
@@ -58,12 +66,14 @@ export default function ProductCenter() {
         </button>
       </div>
 
+      {/* EMPTY STATE */}
       {!products.length && (
         <p className="text-center text-gray-500 mt-20">
           لا توجد منتجات
         </p>
       )}
 
+      {/* TABLE */}
       {products.length > 0 && (
         <motion.table
           className="w-full bg-white rounded-xl shadow"
@@ -88,8 +98,19 @@ export default function ProductCenter() {
                   {p.mit ? p.mit.smart_price : "—"}
                 </td>
 
+                {/* ACTIONS */}
                 <td className="p-4 space-x-2 space-x-reverse">
-                  {/* MIT Pricing */}
+                  {/* Market Insights */}
+                  <button
+                    onClick={() =>
+                      navigate(`/merchant/market-insights/${p.id}`)
+                    }
+                    className="px-3 py-2 bg-purple-600 text-white rounded"
+                  >
+                    تحليل السوق
+                  </button>
+
+                  {/* Pricing */}
                   <button
                     onClick={() =>
                       navigate(`/merchant/pricing/${p.id}`)
@@ -99,14 +120,14 @@ export default function ProductCenter() {
                     التسعير
                   </button>
 
-                  {/* MIT Market Insights */}
+                  {/* Campaigns */}
                   <button
                     onClick={() =>
-                      navigate(`/merchant/market-insights/${p.id}`)
+                      navigate(`/merchant/campaigns/${p.id}`)
                     }
-                    className="px-3 py-2 bg-purple-600 text-white rounded"
+                    className="px-3 py-2 bg-green-600 text-white rounded"
                   >
-                    تحليل السوق
+                    إطلاق الحملات
                   </button>
                 </td>
               </tr>

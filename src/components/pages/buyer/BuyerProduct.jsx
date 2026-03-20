@@ -1,5 +1,6 @@
 // ============================================================================
 // 🛒 Core4.AI – BuyerProduct v4 PREMIUM EDITION (Ultra Clean)
+// + Tribe Trust Signal (Production Locked)
 // ============================================================================
 
 import { useEffect, useState } from "react";
@@ -7,6 +8,10 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useCart } from "@/context/CartContext";
 import { useBuyer } from "@/context/BuyerContext";
+
+// 🛡 Tribe Trust
+import TribeTrustBadge from "@/components/tribe/TribeTrustBadge";
+import { useTribeSignals } from "@/hooks/useTribeSignals";
 
 // Fallback image
 const DEFAULT_IMG =
@@ -27,9 +32,13 @@ export default function BuyerProduct() {
   const [loading, setLoading] = useState(!initialProduct);
   const [error, setError] = useState(false);
 
-  // ✅ BACKEND BASE URL (الحاسم)
+  // 🔐 Tribe Trust Signals (Buyer-facing)
+  const { signal: tribeSignal } = useTribeSignals(product?.id);
+
+  // ✅ BACKEND BASE URL
   const API_BASE =
-    import.meta.env.VITE_API_URL || "https://core4ai-backend-o3ie.onrender.com";
+    import.meta.env.VITE_API_URL ||
+    "https://core4ai-backend-o3ie.onrender.com";
 
   // ---------------------------------------------------------------------------
   // FETCH PRODUCT FROM API IF NOT PASSED FROM FEED
@@ -41,7 +50,6 @@ export default function BuyerProduct() {
       try {
         setLoading(true);
 
-        // ✅ التعديل الحاسم هنا
         const res = await fetch(`${API_BASE}/api/products/${id}`);
         if (!res.ok) throw new Error("Not found");
 
@@ -77,7 +85,7 @@ export default function BuyerProduct() {
     if (!recentViewed.some((v) => v.id === product.id)) {
       addRecent(product);
     }
-  }, [product]);
+  }, [product, recentViewed, addRecent]);
 
   // Skeleton loader
   if (loading) {
@@ -120,15 +128,25 @@ export default function BuyerProduct() {
         />
       </motion.div>
 
-      {/* Title + Price */}
+      {/* Title */}
       <h1 className="text-2xl font-bold mb-2">{product.name}</h1>
 
-      <div className="flex items-center gap-3 text-lg mb-3">
-        <p className="text-emerald-400 font-semibold">SAR {product.price}</p>
+      {/* Price */}
+      <div className="flex items-center gap-3 text-lg mb-2">
+        <p className="text-emerald-400 font-semibold">
+          SAR {product.price}
+        </p>
         <span className="text-red-400 text-sm">{product.drop}</span>
       </div>
 
-      <p className="text-sm">{stockStatus()}</p>
+      {/* 🛡 Tribe Trust Badge (Buyer-facing, read-only) */}
+      <TribeTrustBadge
+        tribe={tribeSignal?.tribe}
+        state={tribeSignal?.eligibility_state}
+      />
+
+      {/* Stock */}
+      <p className="text-sm mt-2">{stockStatus()}</p>
 
       {/* AI Insight */}
       <div className="bg-purple-900/20 border border-purple-700/20 rounded-xl p-4 my-6 text-purple-200 text-sm leading-relaxed">
@@ -156,7 +174,7 @@ export default function BuyerProduct() {
         </div>
       )}
 
-      {/* Buttons */}
+      {/* Actions */}
       <div className="flex flex-col gap-3 mt-10">
         <button
           className="bg-purple-600 hover:bg-purple-500 text-white py-3 rounded-xl font-semibold"

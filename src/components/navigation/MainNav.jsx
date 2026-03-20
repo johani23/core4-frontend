@@ -1,5 +1,5 @@
 // ============================================================================
-// 🇸🇦 MainNav — Stable Original Version
+// 🇸🇦 MainNav — FINAL VERSION (Campaign Ready)
 // ============================================================================
 
 import React from "react";
@@ -10,15 +10,23 @@ import {
   Sparkles,
   ShoppingBag,
   Store,
-  Users
+  Users,
+  Flame
 } from "lucide-react";
 
 const navItems = [
   { to: "/", label: "الرئيسية", icon: <Home size={25} /> },
+
+  { to: "/markets", label: "الأسواق", icon: <Flame size={25} /> },
+
   { to: "/pulse", label: "النبض", icon: <Activity size={25} /> },
+
   { to: "/creator", label: "المبدع", icon: <Sparkles size={25} /> },
+
   { to: "/buyer/feed", label: "المشتري", icon: <ShoppingBag size={25} /> },
-  { to: "/merchant/dashboard", label: "التاجر", icon: <Store size={25} /> },
+
+  { to: "/merchant", label: "التاجر", icon: <Store size={25} /> },
+
   { to: "/tribe", label: "القبائل", icon: <Users size={25} /> },
 ];
 
@@ -36,12 +44,12 @@ export default function MainNav() {
         <NavLink
           key={item.to}
           to={item.to}
+          end={item.to === "/merchant"}
           className={({ isActive }) =>
             `
               flex flex-col items-center gap-1 
               w-full py-2 
               transition-all duration-300
-
               ${
                 isActive
                   ? "text-purple-400 scale-105 font-bold"

@@ -1,13 +1,5 @@
 // ============================================================================
 // 💚 Core4.AI – TribeContext (PRO EDITION – Fully Compatible with ALL Tribe Modules)
-// ----------------------------------------------------------------------------
-// Includes:
-// - Lifecycle Engine + computeLifecycleFromXP()
-// - Full Upgrades Engine (xpBoostAll, xpBoostChallenges, coinBoost, tribeLevel)
-// - War Points + Talent Score
-// - Challenge Engine
-// - Tribe Economy (coins, treasury, contribution)
-// - Safe defaults for all TribeDashboard, ProductAffinity, Ranking, etc.
 // ============================================================================
 
 import React, { createContext, useContext, useState, useEffect } from "react";
@@ -37,7 +29,9 @@ export function TribeProvider({ children }) {
   // XP + RANK
   // ---------------------------------------------------------------------------
   const [xp, setXP] = useState(Number(localStorage.getItem("tribe_user_xp") || 0));
-  const [rank, setRank] = useState(localStorage.getItem("tribe_rank") || "Beginner");
+  const [rank, setRank] = useState(
+    localStorage.getItem("tribe_rank") || "Beginner"
+  );
 
   // ---------------------------------------------------------------------------
   // LIFECYCLE ENGINE
@@ -109,7 +103,7 @@ export function TribeProvider({ children }) {
   }, [xp, warPoints]);
 
   // ---------------------------------------------------------------------------
-  // ⭐ NEW: FULL UPGRADE ENGINE FOR DASHBOARD COMPATIBILITY
+  // UPGRADES ENGINE
   // ---------------------------------------------------------------------------
   const [upgrades, setUpgrades] = useState({
     xpBoostAll: { level: 0, effect: 0.05 },
@@ -130,14 +124,21 @@ export function TribeProvider({ children }) {
 
     const updated = [...completedChallenges, id];
     setCompletedChallenges(updated);
-    localStorage.setItem("tribe_completed_challenges", JSON.stringify(updated));
+    localStorage.setItem(
+      "tribe_completed_challenges",
+      JSON.stringify(updated)
+    );
   }
 
   // ---------------------------------------------------------------------------
   // TRIBE ECONOMY
   // ---------------------------------------------------------------------------
-  const [coins, setCoins] = useState(Number(localStorage.getItem("tribe_coins") || 0));
-  const [treasury, setTreasury] = useState(Number(localStorage.getItem("tribe_treasury") || 0));
+  const [coins, setCoins] = useState(
+    Number(localStorage.getItem("tribe_coins") || 0)
+  );
+  const [treasury, setTreasury] = useState(
+    Number(localStorage.getItem("tribe_treasury") || 0)
+  );
   const [contribution, setContribution] = useState(
     Number(localStorage.getItem("tribe_contribution") || 0)
   );
@@ -174,7 +175,6 @@ export function TribeProvider({ children }) {
     if (newXP > 600 && rank !== "Elite") setRank("Elite");
 
     localStorage.setItem("tribe_rank", rank);
-
     updateLifecycle(newXP);
   }
 
@@ -214,10 +214,14 @@ export function TribeProvider({ children }) {
         setCoins,
         setTreasury,
         setContribution,
+
+        // 🔑 GOVERNANCE ROLE (MVP)
+        isGovernor: contribution >= 100,
       }}
     >
       {children}
     </TribeContext.Provider>
   );
 }
+
 export default TribeProvider;

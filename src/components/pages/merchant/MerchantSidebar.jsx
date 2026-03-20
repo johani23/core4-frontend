@@ -25,7 +25,7 @@ export default function MerchantSidebar() {
   const items = [
     {
       label: "لوحة التحكم",
-      to: "/merchant/dashboard",
+      to: "/merchant",
       icon: Squares2X2Icon,
     },
 

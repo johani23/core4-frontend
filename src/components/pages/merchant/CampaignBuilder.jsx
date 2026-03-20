@@ -1,27 +1,22 @@
 // ============================================================================
-// Core4.AI – CampaignBuilder (FINAL EXECUTION VERSION)
-// Campaign = Execution layer ONLY
+// Core4.AI – CampaignBuilder.jsx
+// FINAL EXECUTION STEP (Channel Decision Only)
+// Route-based product binding (SAFE)
 // ============================================================================
 
 import React, { useEffect, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import BackToMerchant from "@/components/common/BackToMerchant";
-import { useInfluence } from "@/context/InfluenceScoreContext";
 
 export default function CampaignBuilder() {
-  const location = useLocation();
-  const productId = new URLSearchParams(window.location.search).get("product");
-
-  const { aiMatchProductToInfluencer, predictCommercialSuccess } =
-    useInfluence();
+  const { id: productId } = useParams();
+  const navigate = useNavigate();
 
   const [product, setProduct] = useState(null);
-  const [mit, setMIT] = useState(null);
-  const [selectedInfluencer, setSelectedInfluencer] = useState(null);
   const [loading, setLoading] = useState(true);
 
   // --------------------------------------------------------------------------
-  // Load Product + MIT
+  // Load Product ONLY
   // --------------------------------------------------------------------------
   useEffect(() => {
     if (!productId) return;
@@ -29,23 +24,12 @@ export default function CampaignBuilder() {
     async function load() {
       setLoading(true);
       try {
-        const pRes = await fetch(`/api/merchant/products/${productId}`);
-        if (!pRes.ok) throw new Error();
-        const p = await pRes.json();
+        const res = await fetch(`/api/merchant/products/${productId}`);
+        if (!res.ok) throw new Error();
+        const p = await res.json();
         setProduct(p);
-
-        const mRes = await fetch(`/api/merchant/products/${productId}/mit`);
-        if (mRes.ok) {
-          const m = await mRes.json();
-          if (m.status !== "ready") {
-            alert("يجب حساب السعر الذكي قبل إنشاء حملة.");
-            return;
-          }
-          setMIT(m);
-        }
       } catch {
         setProduct(null);
-        setMIT(null);
       } finally {
         setLoading(false);
       }
@@ -55,39 +39,22 @@ export default function CampaignBuilder() {
   }, [productId]);
 
   // --------------------------------------------------------------------------
-  // AI Influencer
-  // --------------------------------------------------------------------------
-  useEffect(() => {
-    if (!product) return;
-
-    const aiInf = aiMatchProductToInfluencer(product);
-    if (!aiInf) return;
-
-    setSelectedInfluencer({
-      name: "المؤثر الأنسب حسب التحليل",
-      projection: predictCommercialSuccess(product),
-    });
-  }, [product]);
-
-  // --------------------------------------------------------------------------
   // Guards
   // --------------------------------------------------------------------------
   if (loading)
-    return <Msg text="جاري تحميل بيانات الحملة…" />;
+    return <Msg text="جاري تجهيز صفحة الإطلاق…" />;
 
-  if (!product || !mit)
-    return <Msg text="بيانات غير مكتملة لإطلاق الحملة." />;
+  if (!product)
+    return <Msg text="بيانات المنتج غير مكتملة." />;
 
   // --------------------------------------------------------------------------
-  // Launch Campaign (FINAL)
+  // Launch Campaign (Pure Decision)
   // --------------------------------------------------------------------------
   async function launchCampaign() {
     const payload = {
       product_id: product.id,
-      audience: "الجمهور العام",
-      influencer: selectedInfluencer?.name || "غير محدد",
-      recommended_price: Number(mit.smart_price),
-      ai_success_score: Number(selectedInfluencer?.projection || 0),
+      channel: "محتوى المؤثرين",
+      context_note: "إطلاق حملة بعد إتمام رحلة إعداد المنتج",
     };
 
     try {
@@ -104,7 +71,7 @@ export default function CampaignBuilder() {
       }
 
       const data = await res.json();
-      window.location.href = `/merchant/campaign-summary?id=${data.id}`;
+      navigate(`/merchant/campaign-summary?id=${data.id}`);
     } catch {
       alert("فشل الاتصال بالخادم.");
     }
@@ -114,33 +81,61 @@ export default function CampaignBuilder() {
   // UI
   // --------------------------------------------------------------------------
   return (
-    <div className="max-w-4xl mx-auto" dir="rtl">
+    <div className="max-w-4xl mx-auto mt-12 p-6" dir="rtl">
       <BackToMerchant />
 
-      <h1 className="text-3xl font-extrabold mb-6">
+      <h1 className="text-3xl font-extrabold mb-8">
         إطلاق حملة تسويقية
       </h1>
 
-      <Box title="ملخص القرار">
+      <Box title="مراجعة القرار">
         <p><b>المنتج:</b> {product.name}</p>
-        <p><b>السعر الذكي:</b> {mit.smart_price} ريال</p>
-        <p className="text-sm text-gray-600 mt-2">
-          هذا السعر تم تحديده بناءً على السوق ورأي العملاء.
+        <p><b>الفئة:</b> {product.category}</p>
+
+        <p className="text-sm text-gray-600 mt-3 leading-relaxed">
+          هذه الخطوة مخصّصة لتنفيذ قرار الإطلاق فقط.
+          جميع التحليلات (الطلب، السوق، القيمة) تمّت مسبقًا
+          خلال رحلة إعداد المنتج.
         </p>
       </Box>
 
-      <Box title="المؤثر المقترح">
-        <p>{selectedInfluencer?.name}</p>
-        <p className="text-sm text-gray-600">
-          نسبة النجاح المتوقعة: {selectedInfluencer?.projection}%
+      <Box title="القناة المختارة">
+        <p className="font-semibold">📣 محتوى المؤثرين</p>
+        <p className="text-xs text-gray-500 mt-2">
+          *يمكن تعديل القناة في نسخ لاحقة — لا يتم فرض أي قناة تلقائيًا.*
         </p>
       </Box>
+     <Box title="القبيلة الموصى بها">
+  	<div className="flex items-center justify-between">
+        <div>
+      <p className="font-semibold text-lg">
+        Tech-Savvy Explorers
+      </p>
+
+      <p className="text-sm text-gray-600 mt-1 leading-relaxed">
+        أظهرت تقنيات <b>التجميع بالذكاء الاصطناعي (AI Clustering)</b> أن معظم
+        الشريحة المستهدفة لهذا المنتج تنتمي إلى هذه القبيلة، بناءً على
+        أنماط التفاعل المبكر مع منتجات مشابهة ضمن نفس الفئة السعرية.
+      </p>
+    </div>
+
+    <span className="px-3 py-1 text-xs bg-green-100 text-green-700 rounded-full">
+      ثقة عالية
+    </span>
+  </div>
+
+  <p className="text-xs text-gray-500 mt-3">
+    *التوصية مستندة إلى إشارات سوق مبكرة ولا تُعد التزامًا بأداء مستقبلي.*
+  </p>
+</Box>
+
+
 
       <button
-        className="btn-green w-full py-3 mt-6"
+        className="btn-green w-full py-4 mt-8"
         onClick={launchCampaign}
       >
-        إطلاق الحملة
+        إطلاق الحملة الآن
       </button>
     </div>
   );

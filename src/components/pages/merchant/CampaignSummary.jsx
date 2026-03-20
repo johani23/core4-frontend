@@ -1,5 +1,7 @@
 // ============================================================================
-// 💚 Core4.AI – CampaignSummary (Backend + MIT + AI Narrative)
+// 💚 Core4.AI – CampaignSummary.jsx
+// FINAL Decision Audit Page
+// No inputs • No recalculation • No promises
 // ============================================================================
 
 import React, { useEffect, useState } from "react";
@@ -11,21 +13,20 @@ export default function CampaignSummary() {
 
   const campaignId = new URLSearchParams(window.location.search).get("id");
 
-
-  // ============================================================================
-  // LOAD CAMPAIGN FROM BACKEND
-  // ============================================================================
+  // --------------------------------------------------------------------------
+  // Load campaign (Decision Log)
+  // --------------------------------------------------------------------------
   useEffect(() => {
     if (!campaignId) return;
 
     async function loadCampaign() {
       try {
         const res = await fetch(`/api/merchant/campaigns/${campaignId}`);
-        if (!res.ok) throw new Error("Failed to load campaign");
+        if (!res.ok) throw new Error();
         const data = await res.json();
         setCampaign(data);
       } catch (err) {
-        console.error("❌ Failed to load campaign:", err);
+        console.error("Failed to load campaign:", err);
       } finally {
         setLoading(false);
       }
@@ -38,126 +39,103 @@ export default function CampaignSummary() {
     return <Msg text="❗ لا يوجد معرف حملة في الرابط." />;
 
   if (loading)
-    return <Msg text="⏳ جاري تحميل بيانات الحملة…" />;
+    return <Msg text="⏳ جاري تحميل ملخص القرار…" />;
 
   if (!campaign)
     return <Msg text="❗ لم يتم العثور على الحملة." />;
 
-  // ============================================================================
-  // DERIVED DATA (MIT STORY)
-  // ============================================================================
   const product = campaign.product || {};
-  const mit = campaign.mit_pricing || {};
+  const valueContext = campaign.value_context || [];
+  const demandState = campaign.demand_state || "غير محدد";
 
   return (
     <div className="max-w-5xl mx-auto p-6" dir="rtl">
       <BackToMerchant />
 
-      <h1 className="text-3xl font-extrabold mb-8 text-gray-900">
-        ملخص الحملة – Core4.AI
+      <h1 className="text-3xl font-extrabold mb-8">
+        ملخص قرار الإطلاق
       </h1>
 
-      {/* ================= PRODUCT ================= */}
-      <Box>
-        <h2 className="section-title">📦 بيانات المنتج</h2>
-        <p><strong>الاسم:</strong> {product.name}</p>
-        <p className="text-sm text-gray-600 mt-1">
-          الفئة: {product.category}
+      {/* PRODUCT */}
+      <Box title="📦 المنتج">
+        <p><b>الاسم:</b> {product.name}</p>
+        <p><b>الفئة:</b> {product.category}</p>
+        <p><b>السعر الحالي:</b> {product.price}</p>
+      </Box>
+
+      {/* DEMAND */}
+      <Box title="🎯 حالة الطلب">
+        <p className="text-lg font-semibold">
+          {demandState === "early" && "🔴 مبكر — لا توجد إشارات كافية بعد"}
+          {demandState === "emerging" && "🟡 ناشئ — يوجد اهتمام أولي"}
+          {demandState === "validated" && "🟢 متحقق — يوجد طلب واضح"}
+          {demandState === "غير محدد" && "غير محددة"}
+        </p>
+
+        <p className="text-xs text-gray-500 mt-2">
+          *تم تحديد حالة الطلب خلال رحلة إعداد المنتج.*
         </p>
       </Box>
 
-      {/* ================= MIT PRICING ================= */}
-      <Box>
-        <h2 className="section-title">💰 قصة التسعير (MIT)</h2>
-
-        <p className="mt-2">
-          السعر الأساسي:
-          <strong> {product.price} ريال</strong>
-        </p>
-
-        <p className="mt-1">
-          أقرب سعر منافس:
-          <strong> {product.competitor_price} ريال</strong>
-        </p>
-
-        {mit.recommended_price && (
-          <>
-            <p className="mt-3 text-blue-700 font-bold text-xl">
-              🚀 السعر الذكي المقترح:
-              <span className="ml-1">{mit.recommended_price} ريال</span>
-            </p>
-
-            <p className="text-sm text-gray-600 mt-2">
-              نطاق القرار السعري: {mit.market_floor} – {mit.market_ceiling}
-            </p>
-
-            <p className="text-green-700 font-semibold mt-2">
-              رفع التحويل المتوقع: {mit.conversion_lift}
-            </p>
-          </>
-        )}
-
-        <p className="text-gray-600 text-sm mt-4 leading-relaxed">
-          يعتمد هذا السعر على مقارنة مباشرة مع أسعار المنافسين، وتحليل حساسية
-          الطلب، وتوقعات التحويل عبر المؤثرين والقبائل.
-        </p>
-      </Box>
-
-      {/* ================= CLUSTERS ================= */}
-      <Box>
-        <h2 className="section-title">🎯 استراتيجية الشرائح (Clusters)</h2>
-
-        {(campaign.strategy?.sequence || []).map((label, i) => (
-          <div key={i} className="mt-4 border p-4 rounded-xl bg-gray-50">
-            <h3 className="font-bold text-lg">{label}</h3>
-            {i === 0 && (
-              <p className="mt-2 text-blue-700 font-bold">
-                ⭐ الشريحة الأساسية لإطلاق الحملة
-              </p>
-            )}
+      {/* VALUE CONTEXT */}
+      {valueContext.length > 0 && (
+        <Box title="🧠 سياق القيمة المعتمد">
+          <div className="flex flex-wrap gap-2">
+            {valueContext.map((v, i) => (
+              <span
+                key={i}
+                className="px-3 py-1 rounded-full bg-gray-100 text-sm"
+              >
+                {v}
+              </span>
+            ))}
           </div>
-        ))}
 
-        <p className="text-gray-600 text-sm mt-4">
-          يتم ترتيب الشرائح تلقائيًا حسب العائد المتوقع لضمان أفضل نقطة دخول
-          للسوق.
+          <p className="text-xs text-gray-500 mt-3">
+            *يُستخدم هذا السياق لتفسير القرار، وليس لفرض تسعير.*
+          </p>
+        </Box>
+      )}
+
+      {/* CHANNEL */}
+      <Box title="📣 قناة التنفيذ">
+        <p className="text-lg font-semibold">
+          {campaign.channel}
+        </p>
+        <p className="text-xs text-gray-500 mt-2">
+          *تم اختيار القناة بقرار من التاجر.*
         </p>
       </Box>
 
-      {/* ================= INFLUENCER ================= */}
-      <Box>
-        <h2 className="section-title">👑 المؤثر المستخدم</h2>
-
-        <p className="font-bold text-lg mt-2">
-          {campaign.influencer}
-        </p>
-
-        <p className="text-gray-700 text-sm">
-          النجاح المتوقع: {campaign.ai_success_score}%
-        </p>
-      </Box>
-
-      {/* ================= FINAL NOTE ================= */}
+      {/* FINAL NOTE */}
       <div className="text-center mt-10">
-        <p className="text-xl font-bold text-green-700">
-          🚀 الحملة جاهزة للإطلاق بناءً على أعلى شريحة ربحية.
+        <p className="text-lg font-bold text-green-700">
+          ✔ تم تسجيل قرار الإطلاق بنجاح.
+        </p>
+        <p className="text-sm text-gray-600 mt-2">
+          يمكن مراجعة الأداء لاحقًا من لوحة التحليلات دون تعديل هذا القرار.
         </p>
       </div>
     </div>
   );
 }
 
-// ============================================================================
+// ---------------------------------------------------------------------------
 // UI Helpers
-// ============================================================================
-const Box = ({ children }) => (
-  <div className="bg-white border rounded-xl shadow-sm p-6 mb-6">
-    {children}
-  </div>
-);
+// ---------------------------------------------------------------------------
+function Box({ title, children }) {
+  return (
+    <div className="bg-white border rounded-xl shadow-sm p-6 mb-6">
+      <h2 className="font-bold mb-3">{title}</h2>
+      {children}
+    </div>
+  );
+}
 
-const Msg = ({ text }) => (
-  <div className="text-center mt-20 text-gray-600 text-lg">
-    {text}
-  </div>
-);
+function Msg({ text }) {
+  return (
+    <div className="text-center mt-20 text-gray-600 text-lg">
+      {text}
+    </div>
+  );
+}
